@@ -1,44 +1,24 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { PlayList } from "@/components/PlayList";
+import { notFound } from "next/navigation";
+import { CoachDetailView } from "@/components/CoachDetailView";
 import { SeasonFilter } from "@/components/SeasonFilter";
 import { SituationFilters } from "@/components/SituationFilters";
-import { apiGet } from "@/lib/api";
-import { CoachDetail } from "@/lib/types";
-
-export const dynamic = "force-dynamic";
+import { loadCoachIndex, loadCoachPlays } from "@/lib/api";
 
 interface PageProps {
   params: Promise<{ coach: string }>;
-  searchParams: Promise<{
-    season?: string;
-    situation?: string;
-    decision?: string;
-  }>;
 }
 
-export default async function CoachPage({ params, searchParams }: PageProps) {
-  const { coach: encodedCoach } = await params;
-  const coach = decodeURIComponent(encodedCoach);
-  const sp = await searchParams;
-  const season = sp.season ?? null;
-  const situation = sp.situation ?? null;
-  const decision = sp.decision ?? null;
+export async function generateStaticParams() {
+  const index = await loadCoachIndex();
+  return index.map((c) => ({ coach: c.slug }));
+}
 
-  const qs = new URLSearchParams();
-  if (season) qs.set("season", season);
-  if (situation) qs.set("situation", situation);
-  if (decision) qs.set("decision", decision);
-  const qsStr = qs.toString();
-  const path = `/coach/${encodeURIComponent(coach)}${qsStr ? `?${qsStr}` : ""}`;
-
-  let detail: CoachDetail | null = null;
-  let err: string | null = null;
-  try {
-    detail = await apiGet<CoachDetail>(path);
-  } catch (e) {
-    err = e instanceof Error ? e.message : "unknown error";
-  }
+export default async function CoachPage({ params }: PageProps) {
+  const { coach: slug } = await params;
+  const data = await loadCoachPlays(slug);
+  if (!data) return notFound();
 
   return (
     <div className="mx-auto max-w-6xl px-6 py-10 space-y-6">
@@ -49,34 +29,24 @@ export default async function CoachPage({ params, searchParams }: PageProps) {
       </div>
 
       <header className="space-y-2">
-        <h1 className="text-3xl font-semibold tracking-tight">{coach}</h1>
-        {detail && (
-          <p className="text-slate-600 text-sm">
-            <span className="mono">{detail.summary.plays}</span> 4th-down decisions ·
-            total WP lost <span className="mono">{detail.summary.total_wp_loss.toFixed(2)}</span> ·
-            agreement <span className="mono">{(detail.summary.agreement_rate * 100).toFixed(0)}%</span>
-          </p>
-        )}
+        <h1 className="text-3xl font-semibold tracking-tight">{data.coach}</h1>
+        <p className="text-slate-600 text-sm">
+          <span className="mono">{data.plays.length}</span> 4th-down decisions across {
+            new Set(data.plays.map((p) => p.season)).size
+          } seasons. Filter to narrow the view.
+        </p>
       </header>
 
-      <Suspense>
-        <SeasonFilter active={season ? parseInt(season, 10) : null} />
+      <Suspense fallback={null}>
+        <SeasonFilter />
       </Suspense>
-      <Suspense>
-        <SituationFilters situation={situation} decision={decision} />
+      <Suspense fallback={null}>
+        <SituationFilters />
       </Suspense>
 
-      {err ? (
-        <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-          API unreachable: <span className="mono">{err}</span>
-        </div>
-      ) : detail ? (
-        detail.plays.length ? (
-          <PlayList plays={detail.plays} />
-        ) : (
-          <p className="text-sm text-slate-500">No plays matched these filters.</p>
-        )
-      ) : null}
+      <Suspense fallback={<p className="text-slate-400 text-sm mono">loading…</p>}>
+        <CoachDetailView plays={data.plays} />
+      </Suspense>
     </div>
   );
 }

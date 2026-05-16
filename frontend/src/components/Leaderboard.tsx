@@ -1,19 +1,54 @@
+"use client";
+
 import Link from "next/link";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { CoachRow } from "@/lib/types";
 import { ConfidenceBar } from "./ConfidenceBar";
 
-export function Leaderboard({
-  rows,
-  season,
-}: {
-  rows: CoachRow[];
-  season: number | null;
-}) {
-  if (!rows.length) {
+export function Leaderboard() {
+  const params = useSearchParams();
+  const seasonParam = params.get("season");
+  const season = seasonParam ? parseInt(seasonParam, 10) : null;
+
+  const [rows, setRows] = useState<CoachRow[] | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    setRows(null);
+    setErr(null);
+    const file = season === null ? "/data/coaches/all.json" : `/data/coaches/${season}.json`;
+    fetch(file)
+      .then((r) => {
+        if (!r.ok) throw new Error(`status ${r.status}`);
+        return r.json();
+      })
+      .then((d: CoachRow[]) => {
+        if (!cancelled) setRows(d);
+      })
+      .catch((e) => {
+        if (!cancelled) setErr(e instanceof Error ? e.message : "load failed");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [season]);
+
+  if (err) {
     return (
-      <p className="text-slate-500 text-sm">No coaches matched this filter.</p>
+      <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+        Could not load leaderboard: <span className="mono">{err}</span>
+      </div>
     );
   }
+  if (!rows) {
+    return <p className="text-slate-400 text-sm mono">loading…</p>;
+  }
+  if (!rows.length) {
+    return <p className="text-slate-500 text-sm">No coaches matched this filter.</p>;
+  }
+
   const allLo = Math.min(...rows.map((r) => r.total_ci_lo));
   const allHi = Math.max(...rows.map((r) => r.total_ci_hi));
   const domainMin = Math.floor(allLo * 10) / 10;
@@ -36,12 +71,12 @@ export function Leaderboard({
         <tbody>
           {rows.map((r, i) => {
             const link = season
-              ? `/coach/${encodeURIComponent(r.coach)}?season=${season}`
-              : `/coach/${encodeURIComponent(r.coach)}`;
+              ? `/coach/${encodeURIComponent(r.slug)}?season=${season}`
+              : `/coach/${encodeURIComponent(r.slug)}`;
             const puntShouldGo = Math.max(0, r.rec_go - r.n_go);
             return (
               <tr
-                key={`${r.coach}-${r.team ?? ""}`}
+                key={`${r.coach}-${r.team ?? ""}-${i}`}
                 className="border-b border-slate-100 last:border-0 hover:bg-slate-50"
               >
                 <td className="px-4 py-3 text-slate-400 mono">{i + 1}</td>

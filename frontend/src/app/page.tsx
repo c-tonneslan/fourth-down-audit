@@ -1,33 +1,12 @@
 import { Suspense } from "react";
 import { Leaderboard } from "@/components/Leaderboard";
 import { SeasonFilter } from "@/components/SeasonFilter";
-import { apiGet } from "@/lib/api";
-import { CoachRow, Meta } from "@/lib/types";
+import { loadMeta } from "@/lib/api";
 
-export const dynamic = "force-dynamic";
+export default async function Home() {
+  const meta = await loadMeta();
+  const m = meta.model_metrics.wp;
 
-export default async function Home({
-  searchParams,
-}: {
-  searchParams: Promise<{ season?: string }>;
-}) {
-  const sp = await searchParams;
-  const season = sp.season ? parseInt(sp.season, 10) : null;
-  const path = season ? `/coaches?season=${season}` : "/coaches";
-
-  let rows: CoachRow[] = [];
-  let meta: Meta | null = null;
-  let errorMsg: string | null = null;
-  try {
-    [rows, meta] = await Promise.all([
-      apiGet<CoachRow[]>(path),
-      apiGet<Meta>("/meta"),
-    ]);
-  } catch (e) {
-    errorMsg = e instanceof Error ? e.message : "unknown error";
-  }
-
-  const m = meta?.model_metrics.wp;
   return (
     <div className="mx-auto max-w-6xl px-6 py-10 space-y-8">
       <section className="space-y-3">
@@ -39,28 +18,20 @@ export default async function Home({
           model. Coaches ranked by total WP lost to the analytically optimal choice.
           Bars show 90% bootstrap confidence intervals across each coach&apos;s 4th-down sample.
         </p>
-        {meta && (
-          <p className="text-xs text-slate-500 mono">
-            {meta.plays_scored.toLocaleString()} scored plays · {meta.coaches} coaches ·
-            WP model log-loss {m?.log_loss.toFixed(3)} (nflfastR: {m?.nflfastR_log_loss?.toFixed(3) ?? "n/a"})
-          </p>
-        )}
+        <p className="text-xs text-slate-500 mono">
+          {meta.plays_scored.toLocaleString()} scored plays · {meta.coaches} coaches ·
+          WP model log-loss {m.log_loss.toFixed(3)}
+          {m.nflfastR_log_loss ? ` (nflfastR: ${m.nflfastR_log_loss.toFixed(3)})` : ""}
+        </p>
       </section>
 
-      <Suspense>
-        <SeasonFilter active={season} />
+      <Suspense fallback={null}>
+        <SeasonFilter />
       </Suspense>
 
-      {errorMsg ? (
-        <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-          API unreachable: <span className="mono">{errorMsg}</span>
-          <p className="mt-1 text-amber-700">
-            Start it with <span className="mono">uvicorn fda.api.main:app --port 8001</span> in the backend folder.
-          </p>
-        </div>
-      ) : (
-        <Leaderboard rows={rows} season={season} />
-      )}
+      <Suspense fallback={<p className="text-slate-400 text-sm mono">loading…</p>}>
+        <Leaderboard />
+      </Suspense>
     </div>
   );
 }

@@ -2,6 +2,7 @@ export type Decision = "go" | "punt" | "fg";
 
 export interface CoachRow {
   coach: string;
+  slug: string;
   team?: string;
   plays: number;
   total_wp_loss: number;
@@ -83,7 +84,6 @@ export interface WpCurvePoint {
   posteam_score: number;
   defteam_score: number;
   wp: number;
-  wp_focal: number;
   desc: string;
   play_type: string | null;
 }
@@ -91,7 +91,7 @@ export interface WpCurvePoint {
 export interface WpCurve {
   focal_play_id: number;
   focal_offense: string;
-  plays: WpCurvePoint[];
+  plays: (WpCurvePoint & { wp_focal: number; is_focal: boolean })[];
 }
 
 export interface Meta {

@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { PlayRow, WpCurve as WpCurveData } from "@/lib/types";
-import { getApiBase } from "@/lib/api";
-import { fmtDecision, fmtFieldPos, fmtClock } from "@/lib/format";
+import { useEffect, useMemo, useState } from "react";
+import { PlayRow, WpCurvePoint } from "@/lib/types";
+import { fetchGameCurve } from "@/lib/api-client";
+import { fmtFieldPos, fmtClock } from "@/lib/format";
 import { WpCurve } from "./WpCurve";
+
+const WINDOW = 12;
 
 export function PlayDetailDrawer({
   play,
@@ -13,27 +15,16 @@ export function PlayDetailDrawer({
   play: PlayRow;
   onClose: () => void;
 }) {
-  const [curve, setCurve] = useState<WpCurveData | null>(null);
+  const [gamePlays, setGamePlays] = useState<WpCurvePoint[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
 
   useEffect(() => {
-    setCurve(null);
+    setGamePlays(null);
     setErr(null);
-    const ctrl = new AbortController();
-    fetch(
-      `${getApiBase()}/wp-curve?game_id=${encodeURIComponent(play.game_id)}&play_id=${play.play_id}&window=12`,
-      { signal: ctrl.signal },
-    )
-      .then((r) => {
-        if (!r.ok) throw new Error(`status ${r.status}`);
-        return r.json();
-      })
-      .then((d) => setCurve(d))
-      .catch((e) => {
-        if (e.name !== "AbortError") setErr(e.message);
-      });
-    return () => ctrl.abort();
-  }, [play.play_id, play.game_id]);
+    fetchGameCurve(play.game_id)
+      .then((d) => setGamePlays(d))
+      .catch((e) => setErr(e instanceof Error ? e.message : "load failed"));
+  }, [play.game_id]);
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -42,6 +33,25 @@ export function PlayDetailDrawer({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
+
+  const curve = useMemo(() => {
+    if (!gamePlays) return null;
+    const anchor = gamePlays.findIndex((p) => p.play_id === play.play_id);
+    if (anchor < 0) return null;
+    const lo = Math.max(0, anchor - WINDOW);
+    const hi = Math.min(gamePlays.length, anchor + WINDOW + 1);
+    const slice = gamePlays.slice(lo, hi);
+    const focalOffense = gamePlays[anchor].posteam;
+    return {
+      focal_play_id: play.play_id,
+      focal_offense: focalOffense,
+      plays: slice.map((p) => ({
+        ...p,
+        wp_focal: p.posteam === focalOffense ? p.wp : 1 - p.wp,
+        is_focal: p.play_id === play.play_id,
+      })),
+    };
+  }, [gamePlays, play.play_id]);
 
   const opts: { key: "go" | "punt" | "fg"; label: string; wp: number }[] = [
     { key: "go", label: "Go for it", wp: play.e_wp_go },

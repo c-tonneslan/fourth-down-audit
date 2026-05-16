@@ -1,21 +1,12 @@
 import Link from "next/link";
-import { apiGet } from "@/lib/api";
-import { Meta } from "@/lib/types";
-
-export const dynamic = "force-dynamic";
+import { loadMeta } from "@/lib/api";
 
 export default async function MethodologyPage() {
-  let meta: Meta | null = null;
-  try {
-    meta = await apiGet<Meta>("/meta");
-  } catch {
-    meta = null;
-  }
-
-  const wp = meta?.model_metrics.wp;
-  const conv = meta?.model_metrics.conversion;
-  const fg = meta?.model_metrics.fg;
-  const punt = meta?.model_metrics.punt;
+  const meta = await loadMeta();
+  const wp = meta.model_metrics.wp;
+  const conv = meta.model_metrics.conversion;
+  const fg = meta.model_metrics.fg;
+  const punt = meta.model_metrics.punt;
 
   return (
     <div className="mx-auto max-w-3xl px-6 py-10 space-y-8 text-slate-800">
@@ -39,10 +30,10 @@ export default async function MethodologyPage() {
           whether the offense received the second-half kickoff.
         </p>
         <Metrics>
-          <Metric label="Plays trained" value={wp?.test_plays ? "~300k" : "—"} />
-          <Metric label="2024 log-loss" value={wp?.log_loss.toFixed(3) ?? "—"} />
-          <Metric label="nflfastR log-loss" value={wp?.nflfastR_log_loss?.toFixed(3) ?? "—"} />
-          <Metric label="AUC (held-out)" value={wp?.auc.toFixed(3) ?? "—"} />
+          <Metric label="Plays trained" value="~300k" />
+          <Metric label="2024 log-loss" value={wp.log_loss.toFixed(3)} />
+          <Metric label="nflfastR log-loss" value={wp.nflfastR_log_loss?.toFixed(3) ?? "—"} />
+          <Metric label="AUC (held-out)" value={wp.auc.toFixed(3)} />
         </Metrics>
         <p>
           The model lands within 0.3% log-loss of nflfastR&apos;s bundled WP on the same
@@ -75,10 +66,10 @@ export default async function MethodologyPage() {
         </p>
         <p className="text-sm text-slate-600">
           P(convert) is a logistic on yardline and yards-to-go fit only on real go-for-it
-          attempts ({conv ? `~${(conv.overall_convert_rate * 100).toFixed(0)}%` : "~53%"} base rate).
-          P(make FG) is a logistic on kick distance ({fg ? `~${(fg.overall_make_rate * 100).toFixed(0)}%` : "~85%"} base rate, capped at
+          attempts (~{(conv.overall_convert_rate * 100).toFixed(0)}% base rate).
+          P(make FG) is a logistic on kick distance (~{(fg.overall_make_rate * 100).toFixed(0)}% base rate, capped at
           65-yard attempts). Expected net punt yards is an empirical mean by 5-yard
-          field-position bucket ({punt ? `${punt.overall_net_yards.toFixed(1)}` : "~42"} yds overall).
+          field-position bucket ({punt.overall_net_yards.toFixed(1)} yds overall).
         </p>
       </Section>
 

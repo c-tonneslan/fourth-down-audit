@@ -1,45 +1,52 @@
 /**
- * Resolve the API base URL.
- *
- * Server-side fetch (Next.js server components) needs an absolute URL — Node's
- * undici parser rejects bare paths. Client-side fetch is fine with a relative
- * `/_/backend` path because the browser resolves it against the page origin.
- *
- * Precedence:
- *   1. `NEXT_PUBLIC_API_BASE` (explicit override, e.g. point at a Render URL)
- *   2. Client-side: relative `/_/backend` in production, dev port locally
- *   3. Server-side on Vercel: `https://${VERCEL_URL}/_/backend`
- *   4. Server-side locally: dev port
+ * Server-side static-data loader. Reads precomputed JSON from `public/data/`.
+ * Importing this from a client component will fail the build (fs is server-only).
+ * For client-side fetches, use `@/lib/api-client`.
  */
-export function getApiBase(): string {
-  const override = process.env.NEXT_PUBLIC_API_BASE;
-  if (override) return override;
+import "server-only";
 
-  const isProd = process.env.NODE_ENV === "production";
-  const onClient = typeof window !== "undefined";
+import { promises as fs } from "fs";
+import path from "path";
 
-  if (onClient) {
-    return isProd ? "/_/backend" : "http://127.0.0.1:8001";
-  }
+import { CoachRow, Meta, PlayRow } from "@/lib/types";
 
-  // Server-side path. Prefer the production alias over the deployment-specific
-  // VERCEL_URL because the latter is gated by Vercel Deployment Protection on
-  // Hobby plans and returns 401 to unauthenticated server-side fetches.
-  const host =
-    process.env.VERCEL_PROJECT_PRODUCTION_URL ?? process.env.VERCEL_URL;
-  if (host) return `https://${host}/_/backend`;
-  return isProd ? "/_/backend" : "http://127.0.0.1:8001";
+const PUBLIC_DATA = path.join(process.cwd(), "public", "data");
+
+async function readJson<T>(rel: string): Promise<T> {
+  const fp = path.join(PUBLIC_DATA, rel);
+  const raw = await fs.readFile(fp, "utf-8");
+  return JSON.parse(raw) as T;
 }
 
-export const API_BASE = getApiBase();
+export async function loadMeta(): Promise<Meta> {
+  return readJson<Meta>("meta.json");
+}
 
-export async function apiGet<T>(path: string, signal?: AbortSignal): Promise<T> {
-  const res = await fetch(`${getApiBase()}${path}`, {
-    signal,
-    next: { revalidate: 60 },
-  });
-  if (!res.ok) {
-    throw new Error(`API ${path} -> ${res.status}`);
+export async function loadLeaderboard(season: number | null): Promise<CoachRow[]> {
+  const file = season === null ? "coaches/all.json" : `coaches/${season}.json`;
+  return readJson<CoachRow[]>(file);
+}
+
+export interface CoachIndexEntry {
+  coach: string;
+  slug: string;
+  plays: number;
+}
+
+export async function loadCoachIndex(): Promise<CoachIndexEntry[]> {
+  return readJson<CoachIndexEntry[]>("coaches/index.json");
+}
+
+export interface CoachPlays {
+  coach: string;
+  slug: string;
+  plays: PlayRow[];
+}
+
+export async function loadCoachPlays(slug: string): Promise<CoachPlays | null> {
+  try {
+    return await readJson<CoachPlays>(`plays/${slug}.json`);
+  } catch {
+    return null;
   }
-  return res.json();
 }

@@ -1,18 +1,22 @@
 "use client";
 
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams, usePathname } from "next/navigation";
 
 const SEASONS = [2024, 2023, 2022, 2021, 2020, 2019, 2018];
 
-export function SeasonFilter({ active }: { active: number | null }) {
+export function SeasonFilter() {
   const router = useRouter();
+  const pathname = usePathname();
   const params = useSearchParams();
+  const seasonParam = params.get("season");
+  const active = seasonParam ? parseInt(seasonParam, 10) : null;
 
   function set(season: number | null) {
     const sp = new URLSearchParams(params.toString());
     if (season === null) sp.delete("season");
     else sp.set("season", String(season));
-    router.push(`?${sp.toString()}`);
+    const qs = sp.toString();
+    router.push(qs ? `${pathname}?${qs}` : pathname);
   }
 
   return (

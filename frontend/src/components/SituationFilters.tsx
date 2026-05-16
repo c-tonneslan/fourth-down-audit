@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams, usePathname } from "next/navigation";
 
 const SITUATIONS = [
   { key: "red_zone", label: "Red zone" },
@@ -15,21 +15,19 @@ const DECISIONS = [
   { key: "fg", label: "Kicked FG" },
 ];
 
-export function SituationFilters({
-  situation,
-  decision,
-}: {
-  situation: string | null;
-  decision: string | null;
-}) {
+export function SituationFilters() {
   const router = useRouter();
+  const pathname = usePathname();
   const params = useSearchParams();
+  const situation = params.get("situation");
+  const decision = params.get("decision");
 
   function setParam(key: string, value: string | null) {
     const sp = new URLSearchParams(params.toString());
     if (value === null) sp.delete(key);
     else sp.set(key, value);
-    router.push(`?${sp.toString()}`);
+    const qs = sp.toString();
+    router.push(qs ? `${pathname}?${qs}` : pathname);
   }
 
   return (

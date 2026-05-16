@@ -27,9 +27,11 @@ The Next.js dashboard lets you:
 
 - **Python + XGBoost** for the WP model, plus logistic regressions for 4th-down conversion probability and FG make probability, and an empirical lookup for expected net punt yards
 - **DuckDB** as the analytical store. ~50MB file holds all of 2018-2024 pbp plus the scored 4th-down table and per-coach aggregates
-- **FastAPI** serving JSON over the DuckDB store. One read-only connection per request.
-- **Next.js 16 + TypeScript** App Router frontend. **Recharts** for the WP curve.
+- **FastAPI** for local development. The dev API serves the same JSON shapes that ship statically in production.
+- **Next.js 16 + TypeScript** App Router frontend with `output: "export"` for fully static deploy. **Recharts** for the WP curve.
 - Tailwind for styling.
+
+In production every endpoint is precomputed: leaderboards live at `/data/coaches/<season>.json`, per-coach play lists at `/data/plays/<slug>.json`, and per-game pbp slices at `/data/game/<game_id>.json`. The browser fetches whichever it needs, all filtering happens client-side. No backend in the deploy.
 
 ## Headline numbers (2024)
 
@@ -74,25 +76,22 @@ The bootstrap CIs make the noise legible: the gap between the 5th and 25th ranke
 ## Reproducing the pipeline
 
 ```bash
-# 1. Backend
+# 1. Backend (data pipeline + dev API)
 cd backend
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 .venv/bin/pip install -e .
-.venv/bin/python scripts/fetch.py        # ~140MB of nflverse parquet
-.venv/bin/python scripts/train.py        # ~3 min on a laptop
-.venv/bin/python scripts/score_season.py # ~30s, including bootstrap
+.venv/bin/python scripts/fetch.py         # ~140MB of nflverse parquet
+.venv/bin/python scripts/train.py         # ~3 min on a laptop
+.venv/bin/python scripts/score_season.py  # ~30s, including bootstrap
+.venv/bin/python scripts/export_static.py # writes JSON to frontend/public/data/
 
-# 2. API
-.venv/bin/uvicorn fda.api.main:app --port 8001 --reload
-
-# 3. Frontend (in another terminal)
+# 2. Frontend (static dev server)
 cd ../frontend
 npm install
-npm run dev  # http://localhost:3000
+npm run dev   # http://localhost:3000
+npm run build # produces frontend/out/ for static deploy
 ```
-
-Set `NEXT_PUBLIC_API_BASE` if the API isn't on `http://127.0.0.1:8001`.
 
 ## Repo layout
 
@@ -115,8 +114,7 @@ frontend/
 
 ## Deployment
 
-- Vercel for the frontend. Set `NEXT_PUBLIC_API_BASE` to the deployed API URL.
-- Render (or anywhere that runs a Python web service) for the API. The DuckDB file ships with the deploy; the data is read-only at serve time. Total disk: ~120MB.
+Vercel static deploy. `vercel.json` builds the frontend (`output: "export"`) and uploads the precomputed JSON in `frontend/public/data/`. No runtime backend; the pipeline only runs locally to regenerate that data when a new season lands.
 
 ## License
 
