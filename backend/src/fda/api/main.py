@@ -16,18 +16,29 @@ app = FastAPI(
     title="4th-Down Audit API",
     description="Win-probability-based audit of every NFL 4th-down decision.",
     version="0.1.0",
+    # On Vercel multi-service the FastAPI app is mounted at /_/backend. FastAPI's
+    # root_path lets the app reason about its mount point without rewriting routes.
+    root_path=os.environ.get("FDA_ROOT_PATH", ""),
 )
 
-_allowed_origins = os.environ.get(
-    "FDA_CORS_ORIGINS",
-    "http://localhost:3000,http://127.0.0.1:3000",
-).split(",")
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=_allowed_origins,
-    allow_methods=["GET"],
-    allow_headers=["*"],
-)
+_default_origins = "http://localhost:3000,http://127.0.0.1:3000"
+_origin_env = os.environ.get("FDA_CORS_ORIGINS", _default_origins)
+if _origin_env == "*":
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=["*"],
+        allow_methods=["GET"],
+        allow_headers=["*"],
+    )
+else:
+    # Allow the literal origins listed plus any vercel.app preview URL.
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=[o.strip() for o in _origin_env.split(",") if o.strip()],
+        allow_origin_regex=r"https://.*\.vercel\.app",
+        allow_methods=["GET"],
+        allow_headers=["*"],
+    )
 
 
 @app.get("/health")

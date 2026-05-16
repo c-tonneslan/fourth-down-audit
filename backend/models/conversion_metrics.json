@@ -1,0 +1,7 @@
+{
+  "test_plays": 816,
+  "test_log_loss": 0.6334723357288985,
+  "test_brier": 0.2217912226057453,
+  "overall_convert_rate": 0.5339976553341149,
+  "train_plays": 4302
+}

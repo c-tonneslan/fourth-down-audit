@@ -11,14 +11,11 @@ venv/
 .mypy_cache/
 .ruff_cache/
 
-# Data + models (large, regenerable)
+# Raw downloads stay local (regenerable from nflverse). DuckDB + trained models
+# are committed so the API can serve queries without rerunning the pipeline.
 backend/data/*.parquet
-backend/data/*.duckdb
 backend/data/*.duckdb.wal
 backend/data/raw/
-backend/models/*.json
-backend/models/*.bin
-backend/models/*.joblib
 
 # Frontend
 frontend/node_modules/

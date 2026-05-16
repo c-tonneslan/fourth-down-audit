@@ -1,0 +1,10 @@
+{
+  "test_season": 2024,
+  "test_plays": 41397,
+  "log_loss": 0.4649278975734307,
+  "brier": 0.15787638813914823,
+  "auc": 0.848409706112643,
+  "best_iteration": 126,
+  "nflfastR_log_loss": 0.46339683154645706,
+  "nflfastR_brier": 0.15699849338332741
+}

@@ -1,0 +1,6 @@
+{
+  "test_attempts": 1166,
+  "test_log_loss": 0.37976451277875334,
+  "test_brier": 0.11920495429421495,
+  "overall_make_rate": 0.8455056179775281
+}
