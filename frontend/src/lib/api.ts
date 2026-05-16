@@ -22,10 +22,12 @@ export function getApiBase(): string {
     return isProd ? "/_/backend" : "http://127.0.0.1:8001";
   }
 
-  // Server-side path.
-  if (process.env.VERCEL_URL) {
-    return `https://${process.env.VERCEL_URL}/_/backend`;
-  }
+  // Server-side path. Prefer the production alias over the deployment-specific
+  // VERCEL_URL because the latter is gated by Vercel Deployment Protection on
+  // Hobby plans and returns 401 to unauthenticated server-side fetches.
+  const host =
+    process.env.VERCEL_PROJECT_PRODUCTION_URL ?? process.env.VERCEL_URL;
+  if (host) return `https://${host}/_/backend`;
   return isProd ? "/_/backend" : "http://127.0.0.1:8001";
 }
 
