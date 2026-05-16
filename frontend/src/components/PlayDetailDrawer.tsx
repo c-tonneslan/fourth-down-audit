@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { PlayRow, WpCurve as WpCurveData } from "@/lib/types";
-import { API_BASE } from "@/lib/api";
+import { getApiBase } from "@/lib/api";
 import { fmtDecision, fmtFieldPos, fmtClock } from "@/lib/format";
 import { WpCurve } from "./WpCurve";
 
@@ -21,7 +21,7 @@ export function PlayDetailDrawer({
     setErr(null);
     const ctrl = new AbortController();
     fetch(
-      `${API_BASE}/wp-curve?game_id=${encodeURIComponent(play.game_id)}&play_id=${play.play_id}&window=12`,
+      `${getApiBase()}/wp-curve?game_id=${encodeURIComponent(play.game_id)}&play_id=${play.play_id}&window=12`,
       { signal: ctrl.signal },
     )
       .then((r) => {
