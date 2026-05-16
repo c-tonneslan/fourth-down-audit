@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Data + models (large, regenerable)
+backend/data/*.parquet
+backend/data/*.duckdb
+backend/data/*.duckdb.wal
+backend/data/raw/
+backend/models/*.json
+backend/models/*.bin
+backend/models/*.joblib
+
+# Frontend
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+frontend/.vercel
+
+# Editor / OS
+.DS_Store
+.vscode/
+.idea/
+*.swp
+
+# Env
+.env
+.env.local
+*.local
