@@ -125,9 +125,12 @@ def fg_states(plays: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
     make["home_team"] = plays["home_team"].values
 
     miss = _empty_state(n, plays)
-    # Spot of kick on miss: defense at (100 - (yardline_100 - 7)) = 100 - yardline_100 + 7.
-    # Floor at 80 (their own 20).
-    miss_yl = np.minimum(100 - yl + 7, 80)
+    # A missed FG hands the defense the ball at the spot of the kick, which
+    # is ~7 yards behind the line of scrimmage. "Behind" means further from
+    # the opponent's goal, so the kick spot's offense-side yardline is
+    # yl + 7 and the defense's yardline_100 is 100 - (yl + 7). Floor at 80
+    # so the defense never starts worse than their own 20.
+    miss_yl = np.minimum(100 - yl - 7, 80)
     miss_yl = np.clip(miss_yl, 1, 99)
     miss["yardline_100"] = miss_yl
     miss["ydstogo"] = np.where(miss_yl < 10, miss_yl, 10)
