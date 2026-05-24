@@ -99,6 +99,7 @@ def punt_state(plays: pd.DataFrame, expected_net: np.ndarray) -> pd.DataFrame:
     rec_yardline = np.clip(rec_yardline, 20, 99)  # touchback floor
     state["yardline_100"] = rec_yardline
     state["ydstogo"] = np.where(rec_yardline < 10, rec_yardline, 10)
+    state["goal_to_go"] = (rec_yardline <= state["ydstogo"].values).astype("float32")
     state["score_differential"] = -plays["score_differential"].astype("float32").values
     state["posteam_timeouts_remaining"] = plays["defteam_timeouts_remaining"].astype("float32").values
     state["defteam_timeouts_remaining"] = plays["posteam_timeouts_remaining"].astype("float32").values
@@ -134,6 +135,7 @@ def fg_states(plays: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
     miss_yl = np.clip(miss_yl, 1, 99)
     miss["yardline_100"] = miss_yl
     miss["ydstogo"] = np.where(miss_yl < 10, miss_yl, 10)
+    miss["goal_to_go"] = (miss_yl <= miss["ydstogo"].values).astype("float32")
     miss["score_differential"] = -plays["score_differential"].astype("float32").values
     miss["posteam_timeouts_remaining"] = plays["defteam_timeouts_remaining"].astype("float32").values
     miss["defteam_timeouts_remaining"] = plays["posteam_timeouts_remaining"].astype("float32").values
